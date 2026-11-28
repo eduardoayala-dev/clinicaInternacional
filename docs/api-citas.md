@@ -20,7 +20,7 @@ Fechas en formato `YYYY-MM-DD`, horas en `HH:mm` (Lima). La identidad del pacien
 
 ## Circuit breaker de reservas
 
-La reserva web y `POST /api/v1/citas` comparten el circuito `reservarCita`, implementado con Resilience4j en [CircuitoReserva.java](../src/main/java/pe/edu/utp/clinica/dao/CircuitoReserva.java) y aplicado a la transacción en `AgendaCitaDAO`. La ventana considera las últimas 10 operaciones, exige al menos 5 y abre al alcanzar 50 % de fallos técnicos o de operaciones que superan 5 segundos. Los errores de negocio con estado inferior a 500 quedan excluidos.
+La reserva web y `POST /api/v1/citas` comparten el circuito `reservarCita`. [ReservaCitaServicio.java](../src/main/java/pe/edu/utp/clinica/service/ReservaCitaServicio.java) usa `@CircuitBreaker(name = "reservarCita", fallbackMethod = "reservarCitaFallback")`, ejecutada mediante Spring AOP. [CircuitoReserva.java](../src/main/java/pe/edu/utp/clinica/dao/CircuitoReserva.java) configura el registro y obtiene el servicio a través del proxy de Spring. `AgendaCitaDAO` mantiene la transacción y los contratos existentes. La ventana considera las últimas 10 operaciones, exige al menos 5 y abre al alcanzar 50 % de fallos técnicos o de operaciones que superan 5 segundos. Los errores de negocio con estado inferior a 500 quedan excluidos.
 
 Mientras está abierto, rechaza nuevas reservas con HTTP 503, código `RESERVAS_TEMPORALMENTE_NO_DISPONIBLES` y `data` nulo. Tras 30 segundos, admite 2 operaciones de prueba. Si ambas funcionan, vuelve a cerrado. Si alcanza el umbral de fallo durante la prueba, vuelve a abierto. Las transiciones aparecen en el log del servidor. Cada instancia de la aplicación mantiene su circuito en memoria.
 

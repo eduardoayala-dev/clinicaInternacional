@@ -1,19 +1,30 @@
 package pe.edu.utp.clinica.dao;
 
-import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
-import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.spring6.circuitbreaker.configure.CircuitBreakerAspect;
+import io.github.resilience4j.spring6.circuitbreaker.configure.CircuitBreakerConfigurationProperties;
+import io.github.resilience4j.spring6.fallback.FallbackExecutor;
+import io.github.resilience4j.spring6.fallback.configure.FallbackConfiguration;
+import io.github.resilience4j.spring6.spelresolver.SpelResolver;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.context.annotation.Import;
+import pe.edu.utp.clinica.service.ReservaCitaServicio;
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
-final class CircuitoReserva {
+public final class CircuitoReserva {
     private static final Logger LOGGER = Logger.getLogger(CircuitoReserva.class.getName());
-    private static final CircuitBreaker CIRCUITO = crear(Duration.ofSeconds(30));
+    private static AnnotationConfigApplicationContext contexto;
 
     private CircuitoReserva() {}
 
-    static CircuitBreaker crear(Duration espera) {
+    static AnnotationConfigApplicationContext crearContexto(Duration espera) {
         var configuracion = CircuitBreakerConfig.custom()
                 .slidingWindowSize(10)
                 .minimumNumberOfCalls(5)
@@ -24,22 +35,49 @@ final class CircuitoReserva {
                 .permittedNumberOfCallsInHalfOpenState(2)
                 .ignoreException(error -> error instanceof AgendaException agenda && agenda.status() < 500)
                 .build();
-        var circuito = CircuitBreaker.of("reservarCita", configuracion);
-        circuito.getEventPublisher().onStateTransition(evento ->
+        var registro = CircuitBreakerRegistry.of(configuracion);
+        registro.circuitBreaker("reservarCita").getEventPublisher().onStateTransition(evento ->
                 LOGGER.info(() -> "Circuito reservarCita: " + evento.getStateTransition()));
-        return circuito;
-    }
-
-    static <T> T ejecutar(Supplier<T> reserva) {
-        return ejecutar(CIRCUITO, reserva);
-    }
-
-    static <T> T ejecutar(CircuitBreaker circuito, Supplier<T> reserva) {
+        var nuevo = new AnnotationConfigApplicationContext();
+        nuevo.registerBean(CircuitBreakerRegistry.class, () -> registro);
+        nuevo.register(Configuracion.class);
         try {
-            return circuito.executeSupplier(reserva);
-        } catch (CallNotPermittedException error) {
-            throw new AgendaException(503, "RESERVAS_TEMPORALMENTE_NO_DISPONIBLES",
-                    "El servicio de reservas no está disponible temporalmente. Inténtalo más tarde.");
+            nuevo.refresh();
+            return nuevo;
+        } catch (RuntimeException error) {
+            nuevo.close();
+            throw error;
+        }
+    }
+
+    private static synchronized ReservaCitaServicio servicio() {
+        if (contexto == null) contexto = crearContexto(Duration.ofSeconds(30));
+        return contexto.getBean(ReservaCitaServicio.class);
+    }
+
+    static int ejecutar(Supplier<Integer> reserva) {
+        return servicio().reservarCita(reserva);
+    }
+
+    public static synchronized void cerrar() {
+        if (contexto != null) {
+            contexto.close();
+            contexto = null;
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableAspectJAutoProxy(proxyTargetClass = true)
+    @Import(FallbackConfiguration.class)
+    static class Configuracion {
+        @Bean ReservaCitaServicio reservaCitaServicio() {
+            return new ReservaCitaServicio();
+        }
+
+        @Bean CircuitBreakerAspect circuitBreakerAspect(CircuitBreakerRegistry registro,
+                FallbackExecutor fallback, SpelResolver expresiones) {
+            return new CircuitBreakerAspect(new CircuitBreakerConfigurationProperties(), registro,
+                    List.of(), fallback, expresiones);
         }
     }
 }
