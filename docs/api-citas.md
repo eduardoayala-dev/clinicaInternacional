@@ -18,6 +18,20 @@ Fechas en formato `YYYY-MM-DD`, horas en `HH:mm` (Lima). La identidad del pacien
 - [Contrato de catálogos](contratos-catalogos.md)
 - [Colección Postman de citas](postman/Gestion-Citas-API.postman_collection.json)
 
+## Circuit breaker de reservas
+
+La reserva web y `POST /api/v1/citas` comparten el circuito `reservarCita`, implementado con Resilience4j en [CircuitoReserva.java](../src/main/java/pe/edu/utp/clinica/dao/CircuitoReserva.java) y aplicado a la transacción en `AgendaCitaDAO`. La ventana considera las últimas 10 operaciones, exige al menos 5 y abre al alcanzar 50 % de fallos técnicos o de operaciones que superan 5 segundos. Los errores de negocio con estado inferior a 500 quedan excluidos.
+
+Mientras está abierto, rechaza nuevas reservas con HTTP 503, código `RESERVAS_TEMPORALMENTE_NO_DISPONIBLES` y `data` nulo. Tras 30 segundos, admite 2 operaciones de prueba. Si ambas funcionan, vuelve a cerrado. Si alcanza el umbral de fallo durante la prueba, vuelve a abierto. Las transiciones aparecen en el log del servidor. Cada instancia de la aplicación mantiene su circuito en memoria.
+
+La comprobación automatizada reproduce fallos, rechazo sin ejecutar la operación, recuperación, reapertura y contratos HTTP de la web y la API.
+
+```powershell
+mvn '-Dtest=CircuitoReservaTest,ReservarCitaServletTest,ApiCitasServletTest' test
+```
+
+En NetBeans se puede abrir el `pom.xml` como proyecto Maven y ejecutar esas clases desde Test Packages. Para la prueba manual normal, iniciar el entorno con `scripts/Iniciar-Local.ps1 -Jwt -Correo -Gemini`, reservar un cupo y comprobarlo en Mis citas. Detener MySQL también afecta a la autenticación y a la retención, que se ejecutan antes de la reserva. La prueba automatizada permite observar el circuito de reserva de forma aislada.
+
 ## Comparación de carga
 
 1. Valida el flujo una vez en local con datos sintéticos. Importa la colección, inicia sesión como paciente en Postman y usa el token vigente del formulario autenticado. Completa los IDs y horarios disponibles.

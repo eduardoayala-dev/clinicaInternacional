@@ -141,6 +141,21 @@
       "post": {
         "summary": "Reservar un cupo retenido",
         "responses": {
+          "503": {
+            "description": "Reservas temporalmente no disponibles por fallo de infraestructura o circuito abierto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                },
+                "example": {
+                  "code": "RESERVAS_TEMPORALMENTE_NO_DISPONIBLES",
+                  "message": "El servicio de reservas no está disponible temporalmente. Inténtalo más tarde.",
+                  "data": null
+                }
+              }
+            }
+          },
           "201": {
             "description": "Operación correcta",
             "content": {
