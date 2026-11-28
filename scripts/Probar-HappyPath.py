@@ -184,7 +184,7 @@ def main():
             raise RuntimeError("La aplicación de prueba no quedó disponible.")
         print("Entorno de prueba preparado en", url, flush=True)
         resultado = probar(configuracion)
-        if resultado == 0 and (not opciones.clase or "ReservaHappyPathIT" in opciones.clase):
+        if resultado == 0 and (not opciones.clase or "ReservaCitaIT" in opciones.clase):
             consulta = "SELECT COUNT(*) FROM cita WHERE id_paciente IN (9001,9002) AND id_medico=9001 AND id_motivo=9001 AND estado='CONFIRMADA';"
             verificacion = ejecutar(["docker", "exec", "-e", "MYSQL_PWD", mysql, "mysql", "-N", "-uroot", base, "-e", consulta],
                                    env=entorno, capture_output=True, text=True)

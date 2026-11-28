@@ -19,14 +19,23 @@ import static org.junit.jupiter.api.Assertions.*;
 final class NavegadorE2e implements AutoCloseable {
     final EdgeDriver driver;
     final WebDriverWait espera;
-    final String base = System.getenv("CLINICA_E2E_URL");
+    final String base;
+    private final String password;
 
     NavegadorE2e(int ancho) {
-        if (base == null || !base.matches("http://(localhost|127\\.0\\.0\\.1):[0-9]+")) {
-            throw new IllegalStateException("Ejecuta scripts/Probar-HappyPath.py para crear el entorno local de prueba.");
-        }
+        this(ancho, System.getenv("CLINICA_E2E_URL"), System.getenv("CLINICA_E2E_PASSWORD"),
+                "true".equals(System.getenv("CLINICA_E2E_VISIBLE")));
+    }
+
+    NavegadorE2e(int ancho, DatosReserva datos) {
+        this(ancho, datos.url(), datos.password(), datos.visible());
+    }
+
+    private NavegadorE2e(int ancho, String url, String password, boolean visible) {
+        this.base = DatosReserva.validarUrl(url);
+        this.password = password;
         var opciones = new EdgeOptions();
-        if (!"true".equals(System.getenv("CLINICA_E2E_VISIBLE"))) opciones.addArguments("--headless=new");
+        if (!visible) opciones.addArguments("--headless=new");
         opciones.addArguments("--window-size=1440,1000", "--lang=es-PE", "--disable-notifications");
         driver = new EdgeDriver(opciones);
         espera = new WebDriverWait(driver, Duration.ofSeconds(40));
@@ -43,7 +52,7 @@ final class NavegadorE2e implements AutoCloseable {
     void login(String identificador, boolean personal) {
         driver.get(base + (personal ? "/login/personal" : "/login/paciente"));
         visible(By.id("identificador")).sendKeys(identificador);
-        visible(By.id("password")).sendKeys(System.getenv("CLINICA_E2E_PASSWORD"));
+        visible(By.id("password")).sendKeys(password);
         click(By.cssSelector("form[action$='/login/" + (personal ? "personal" : "paciente") + "'] button[type='submit']"));
         espera.until(d -> !d.getCurrentUrl().contains("/login"));
         sinErrorServidor();

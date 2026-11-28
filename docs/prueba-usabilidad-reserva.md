@@ -1,42 +1,67 @@
-# Prueba de usabilidad de reserva de citas
+# Reserva automatizada y prueba de usabilidad
 
-## Objetivo
+## Ejecución automática desde NetBeans contra Railway
 
-Comprobar si una persona puede reservar una cita y reconocer su constancia usando el portal del paciente. Duración orientativa de la sesión, entre cinco y diez minutos. Se puede repetir en escritorio y móvil.
+El caso Java está en `src/test/java/pe/edu/utp/clinica/e2e/ReservaCitaIT.java`. Usa JUnit 5 y Selenium WebDriver. Desde NetBeans se ejecuta como un archivo de prueba individual del proyecto Maven.
 
-## Preparación
+1. Abrir la carpeta del proyecto con Archivo → Abrir proyecto.
+2. Configurar JDK 17 como plataforma Java del proyecto y permitir que Maven resuelva las dependencias del `pom.xml`.
+3. Tener Edge instalado y conexión a internet. No se necesita Docker para Railway.
+4. Abrir Test Packages → `pe.edu.utp.clinica.e2e` → `ReservaCitaIT.java`.
+5. Hacer clic derecho → Test File. No usar Run File: es una prueba JUnit, no una clase con `main`.
 
-Ejecutar `py scripts/Probar-HappyPath.py --mantener`. El comando prepara una aplicación y una base de prueba independientes. La dirección, las cuentas sintéticas y la fecha con disponibilidad quedan en `target/e2e/entorno.json`. Los correos están desactivados en este entorno.
+El navegador se abre y realiza automáticamente login, selección de sede/especialidad/médico/motivo/fecha, elección de un horario libre, reserva y comprobación de la constancia y de Mis citas. La configuración se lee dentro de Java; no hace falta configurar variables manualmente en el IDE ni ejecutar Python antes.
 
-Para observar al participante, usar una ventana privada del navegador y abrir la dirección indicada seguida de `/login/paciente`. Entregar una cuenta de paciente de prueba. Para repetir muchas sesiones, preparar un entorno nuevo o elegir otro horario disponible.
+La cuenta tiene que existir en Railway. Se utilizan `AUDIT_PACIENTE_USUARIO` y `AUDIT_PACIENTE_PASSWORD` del archivo privado `.env.auditoria`. El archivo privado `.env.pruebas-web` permite configurar dominio, ancho, sede y especialidad, y opcionalmente otra cuenta registrada mediante `PRUEBA_PACIENTE_USUARIO` y `PRUEBA_PACIENTE_PASSWORD`. El ejemplo sin credenciales está en `config/pruebas-web.env.example`. Los archivos privados están excluidos de Git. La prueba solo admite localhost o el dominio HTTPS del proyecto.
 
-## Tarea que se entrega al participante
+Cada ejecución en línea crea una cita confirmada en esa cuenta y puede generar su aviso de correo según la configuración del servidor. Se conservan la cita y la constancia; no se cancelan automáticamente. El catálogo se consulta durante la prueba, sin utilizar los IDs ficticios de la base local. Se evitan las fechas con citas propias cuando la API desplegada permite consultarlas.
 
-«Quieres reservar una consulta de control de Cardiología en la sede San Borja con la Dra. Valeria Medina Prueba. Inicia sesión con los datos entregados, busca disponibilidad para la fecha indicada, elige un horario de la mañana y termina la reserva. Al finalizar, identifica el código que acredita la reserva y comprueba que puedes encontrar la cita en Mis citas».
+Para ejecutar el mismo caso con Maven:
 
-## Happy path esperado
+```powershell
+mvn "-Dtest=ReservaCitaIT" test
+```
+
+## Evidencias de Selenium
+
+- Resultado de JUnit: `target/surefire-reports/TEST-pe.edu.utp.clinica.e2e.ReservaCitaIT.xml`.
+- Capturas: `target/e2e/capturas/railway-...`, numeradas desde login hasta Mis citas.
+- Constancia de la ejecución: `target/e2e/railway-...-resultado.json`, con dominio, código de reserva, médico, fecha y hora; sin contraseña ni DNI.
+- En NetBeans, conservar también una captura de la ventana Test Results y del archivo de prueba abierto para acreditar el IDE utilizado.
+
+La ejecución del 28 de noviembre a las 18:23 (Lima), lanzada mediante Maven, completó un caso sin fallos, errores ni omisiones contra Railway y obtuvo la constancia `CI-2026-002007`. Este resultado acredita la automatización en línea. No se presenta como una ejecución observada desde la interfaz de NetBeans; esa captura debe obtenerse al ejecutar Test File en el IDE.
+
+## Alternativa con entorno local aislado
+
+```powershell
+py scripts/Probar-HappyPath.py --clase ReservaCitaIT --visible --mantener
+```
+
+Este ejecutor prepara aplicación y base independientes, suministra las variables de entorno y realiza el recorrido en escritorio y móvil con dos pacientes sintéticos. Los accesos y la fecha quedan en `target/e2e/entorno.json`. No utiliza la base ni las credenciales de Railway y no envía correos. Los resultados de integración quedan en `target/failsafe-reports`.
+
+## Usabilidad con participantes
+
+Objetivo: comprobar si una persona puede reservar una cita y reconocer su constancia. Duración orientativa de la sesión, entre cinco y diez minutos. Se puede repetir en escritorio y móvil. Selenium acredita funcionamiento automatizado; las valoraciones de facilidad de uso se recogen con personas reales.
+
+Preparar una cuenta registrada y una fecha con disponibilidad. Entregar la tarea sin señalar dónde hacer clic:
+
+«Quieres reservar una consulta de Cardiología en la sede San Borja. Inicia sesión con los datos entregados, elige un médico y un horario disponible y termina la reserva. Al finalizar, identifica el código de la constancia y encuentra la cita en Mis citas».
 
 | Paso | Acción | Resultado esperado |
 |---|---|---|
-| 1 | Iniciar sesión con DNI y contraseña | Se muestra el inicio del paciente |
-| 2 | Abrir Programar cita y Buscar cita | Se muestran los filtros de reserva directa |
-| 3 | Elegir sede, Cardiología, médico, motivo y fecha; buscar | Se muestran cupos disponibles de la mañana |
-| 4 | Elegir una hora y reservar | Se muestra el resumen con una retención temporal |
-| 5 | Revisar el resumen y finalizar | Aparece «Tu cita está reservada» y un código de cita |
-| 6 | Abrir Mis citas | Se ve la cita con el mismo médico, fecha y hora |
+| 1 | Iniciar sesión | Se muestra el inicio del paciente |
+| 2 | Abrir Programar cita y Buscar cita | Se muestran los filtros |
+| 3 | Elegir sede, especialidad, médico, motivo y fecha | Se muestran horarios disponibles |
+| 4 | Seleccionar hora y revisar el resumen | Se muestra la retención temporal |
+| 5 | Confirmar | Aparecen la constancia y el código |
+| 6 | Abrir Mis citas | Se encuentra la reserva realizada |
 
-## Registro del observador
+El observador registra tiempo, errores, retrocesos y ayudas. Detiene el cronómetro cuando el participante reconoce la constancia. Al finalizar pregunta: «Del 1 al 5, ¿qué tan fácil te resultó reservar? ¿Qué parte te confundió?».
 
-El observador deja que la persona actúe y anota cuándo pide ayuda, se detiene o interpreta un mensaje de forma distinta a la esperada. Detener el cronómetro cuando la persona identifica la constancia. La pregunta final es «Del 1 al 5, ¿qué tan fácil te resultó reservar la cita?».
-
-| Participante | Dispositivo | Completó la tarea | Tiempo | Errores o retrocesos | Ayudas solicitadas | Facilidad 1–5 | Observaciones |
+| Participante | Dispositivo | Completó | Tiempo | Errores o retrocesos | Ayudas | Facilidad 1–5 | Observaciones |
 |---|---|---|---|---|---|---|---|
 | U01 | | | | | | | |
 | U02 | | | | | | | |
 | U03 | | | | | | | |
 
-La tabla se completa durante sesiones reales. Las ejecuciones de Selenium se registran como pruebas funcionales automatizadas. Los resultados con participantes sirven para valorar facilidad de uso.
-
-## Evidencias
-
-La prueba automatizada `ReservaHappyPathIT` recorre el login, los filtros, la selección de médico y hora, la reserva y su constancia en escritorio y móvil. Las capturas se generan en `target/e2e/capturas` y los resultados de JUnit en `target/failsafe-reports`. Para la prueba con personas, registrar los resultados de la tabla y una captura final de cada sesión con su código de participante.
+La tabla se completa durante sesiones reales. No se atribuyen a participantes los tiempos ni las valoraciones de Selenium.
