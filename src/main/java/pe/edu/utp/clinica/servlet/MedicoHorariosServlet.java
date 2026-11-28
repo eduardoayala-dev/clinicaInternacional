@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Map;
 
-@WebServlet(name="MedicoHorariosServlet", urlPatterns="/medico/horarios")
+@WebServlet(name="MedicoHorariosServlet", urlPatterns={"/medico/horarios", "/api/v1/medico/horarios"})
 public final class MedicoHorariosServlet extends MedicoPortalServlet {
     private transient PropuestaHorarioDAO propuestas;
     @Override public void init() { super.init(); propuestas = new PropuestaHorarioDAO(); }
