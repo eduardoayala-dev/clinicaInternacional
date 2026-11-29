@@ -50,7 +50,8 @@ public final class AgendaCitaDAO {
         return reservar(paciente,medico,fecha,hora,urgencia,null);
     }
     public int reservar(int paciente,int medico,String fecha,String hora,String urgencia,Integer motivo) {
-        return transaccion(conn -> reservarEnConexion(conn,new Reserva(paciente,medico,fecha,hora,urgencia,motivo),0));
+        return CircuitoReserva.ejecutar(() -> transaccion(conn ->
+                reservarEnConexion(conn,new Reserva(paciente,medico,fecha,hora,urgencia,motivo),0)));
     }
 
     public record Retencion(String identificador, long segundosRestantes) {}
@@ -91,13 +92,13 @@ public final class AgendaCitaDAO {
 
     public int reservarRetenida(int paciente,int medico,String fecha,String hora,Integer motivo,String identificador) {
         LocalDateTime inicio=futura(fecha,hora);
-        return transaccion(conn -> {
+        return CircuitoReserva.ejecutar(() -> transaccion(conn -> {
             paciente(conn,paciente);medico(conn,medico);
             if (new ReservaCitaRepository(conn).liberarRetencion(paciente, identificador, medico, inicio, LocalDateTime.now(clock)) != 1) {
                 throw new AgendaException(409,"RETENCION_VENCIDA","El cupo ya no está retenido para este formulario. Selecciona el horario nuevamente.");
             }
             return reservarEnConexion(conn,new Reserva(paciente,medico,fecha,hora,"MEDIA",motivo),0);
-        });
+        }));
     }
 
     int reservarEnConexion(Connection conn, int paciente, int medico, String fecha, String hora, String urgencia, int oferta) throws SQLException {

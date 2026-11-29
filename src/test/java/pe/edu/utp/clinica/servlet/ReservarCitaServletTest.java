@@ -53,6 +53,16 @@ class ReservarCitaServletTest {
         var body=new ObjectMapper().readTree(x.body.toString());
         assertTrue(body.get("data").isNull()); assertEquals("HORARIO_NO_DISPONIBLE",body.get("code").asText());
     }
+    @Test void circuitoAbiertoDevuelve503SinConfirmarLaReserva() throws Exception {
+        var x = request();
+        var dao = new Dao();
+        dao.error = new AgendaException(503, "RESERVAS_TEMPORALMENTE_NO_DISPONIBLES", "Inténtalo más tarde.");
+        enviar(dao, x);
+        assertEquals(503, x.status);
+        var body = new ObjectMapper().readTree(x.body.toString());
+        assertEquals("RESERVAS_TEMPORALMENTE_NO_DISPONIBLES", body.get("code").asText());
+        assertTrue(body.get("data").isNull());
+    }
     @Test void unMotivoAusenteOTextoLibreNoLlegaAlDao() throws Exception {
         for(String motivo:new String[]{"","Dolor de cabeza","0","-1"}) {
             var x=request();var dao=new Dao();x.parameters.put("idMotivo",motivo);

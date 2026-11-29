@@ -11,6 +11,29 @@ import pe.edu.utp.clinica.model.Usuario;
 import pe.edu.utp.clinica.support.HttpExchange;
 
 class ApiCitasServletTest {
+    @Test void reservaConCircuitoAbiertoConservaElContrato503() {
+        var x = paciente();
+        x.method = "POST";
+        x.parameters.put("idMedico", "1");
+        x.parameters.put("idMotivo", "1");
+        var api = new ApiCitasServlet() {
+            @Override protected CitaDAO citas() {
+                return new CitaDAO() {
+                    @Override public int obtenerIdPacientePorUsuarioId(int id) { return 5; }
+                    @Override public int reservarCitaRetenida(int paciente, int medico, String fecha,
+                            String hora, Integer motivo, String retencion) {
+                        throw new pe.edu.utp.clinica.dao.AgendaException(503,
+                                "RESERVAS_TEMPORALMENTE_NO_DISPONIBLES", "Inténtalo más tarde.");
+                    }
+                };
+            }
+        };
+        api.service(x.request, x.response);
+        assertEquals(503, x.status);
+        assertTrue(x.body.toString().contains("RESERVAS_TEMPORALMENTE_NO_DISPONIBLES"));
+        assertTrue(x.body.toString().contains("\"data\":null"));
+    }
+
     @Test void listadoUsaLaIdentidadDeSesion() {
         var x = paciente();
         x.method = "GET";
