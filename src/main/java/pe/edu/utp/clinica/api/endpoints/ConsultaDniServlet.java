@@ -1,4 +1,4 @@
-package pe.edu.utp.clinica.servlet;
+package pe.edu.utp.clinica.api.endpoints;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

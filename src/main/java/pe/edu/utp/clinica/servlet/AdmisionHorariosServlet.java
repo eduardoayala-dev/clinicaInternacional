@@ -15,8 +15,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
 
-@WebServlet(name="AdmisionHorariosServlet", urlPatterns={"/admin/horarios", "/api/v1/admision/horarios"})
-public final class AdmisionHorariosServlet extends HttpServlet {
+@WebServlet(name="AdmisionHorariosServlet", urlPatterns="/admin/horarios")
+public class AdmisionHorariosServlet extends HttpServlet {
     private static final String APROBAR = "aprobar";
     private transient PropuestaHorarioDAO propuestas;
     @Override public void init() { propuestas = new PropuestaHorarioDAO(); }

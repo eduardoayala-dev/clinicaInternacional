@@ -1,4 +1,4 @@
-package pe.edu.utp.clinica.servlet;
+package pe.edu.utp.clinica.api.endpoints;
 
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;

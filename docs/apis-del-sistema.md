@@ -1,6 +1,6 @@
 # API propias del sistema
 
-Las siguientes ocho rutas ofrecen once operaciones de negocio. El código está en `src/main/java/pe/edu/utp/clinica/servlet`; los servicios y DAO reutilizan la misma lógica que los formularios. [OpenAPI](openapi-citas.json) describe sus contratos. Este inventario identifica las interfaces; las nuevas pruebas de interoperabilidad y carga quedan fuera de esta entrega por indicación del responsable del proyecto.
+Las siguientes ocho rutas ofrecen once operaciones de negocio. Los controladores JSON están en `src/main/java/pe/edu/utp/clinica/api/endpoints`; los servicios y DAO reutilizan la misma lógica que los formularios. [OpenAPI](openapi-citas.json) describe sus contratos. Este inventario identifica las interfaces; las nuevas pruebas de interoperabilidad y carga quedan fuera de esta entrega por indicación del responsable del proyecto.
 
 | Método y endpoint | Finalidad y acceso | Entrada | Salida JSON de éxito |
 | --- | --- | --- | --- |
@@ -35,3 +35,20 @@ Ejemplo de respuesta (el ID real lo genera el servidor):
 Otros puntos de integración existentes incluyen `/health/ready` (disponibilidad), `/auth/estado` (estado de sesión), las vistas médicas con negociación JSON y la consulta de documento. Gmail, Gemini y el proveedor de documentos son servicios externos consumidos por la aplicación; no se contabilizan como API propias de gestión de citas.
 
 La validación funcional automatizada crea una propuesta desde el portal médico, la publica desde admisión y comprueba los cupos desde el portal del paciente (`AgendaPublicacionIT`). `ApiHorariosGestionTest` comprueba las rutas, negociación JSON y rechazo de acceso con rol incorrecto. No se presentan estos controles como una ejecución de Postman.
+
+## Ubicación en el código
+
+En NetBeans: Source Packages → `pe.edu.utp.clinica.api.endpoints`.
+
+| Controlador | Rutas |
+|---|---|
+| `ApiMedicosServlet` | `/api/medicos` |
+| `ApiHorariosServlet` | `/api/horarios` |
+| `ApiCitasServlet` | `/api/v1/citas` y sus subrutas |
+| `ConsultaDniServlet` | POST `/api/v1/documentos/dni/consulta` |
+| `MedicoHorariosApiServlet` | `/api/v1/medico/horarios` |
+| `AdmisionHorariosApiServlet` | `/api/v1/admision/horarios` |
+
+`api` contiene el contrato y soporte JSON (`ApiResponse`, `ApiJson`, excepciones y parámetros). `api.endpoints` contiene los puntos de entrada HTTP. `servlet` conserva las vistas web. Las entradas API de horarios heredan las operaciones y controles de sus controladores web para compartir las mismas reglas sin duplicarlas. Los servicios y repositorios conservan la lógica y persistencia.
+
+El inventario principal suma once operaciones de gestión de citas y horarios; la consulta de DNI añade una operación propia de integración (doce en total bajo `/api`). Los endpoints técnicos de salud y sesión se describen aparte.
