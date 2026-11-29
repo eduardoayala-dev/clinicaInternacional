@@ -61,6 +61,20 @@ class SesionSeguraTest {
         assertFalse(CsrfToken.isValid(x.request), "El token anterior ya no autoriza la nueva sesión");
     }
 
+    @Test void logoutGetHandlesDisconnectedResponseWithoutLeakingTransportErrors() {
+        var x = new HttpExchange();
+        x.path = "/logout";
+        x.method = "GET";
+        var response = (jakarta.servlet.http.HttpServletResponse) java.lang.reflect.Proxy.newProxyInstance(
+                getClass().getClassLoader(), new Class<?>[]{jakarta.servlet.http.HttpServletResponse.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("sendError")) throw new java.io.IOException("detalle privado");
+                    return method.invoke(x.response, args);
+                });
+        assertDoesNotThrow(() -> new LoginServlet().doGet(x.request, response));
+        assertNotNull(x.session);
+    }
+
     @Test void logoutRequiresPostAndValidSessionToken() throws Exception {
         LoginServlet servlet=new LoginServlet(); HttpExchange x=new HttpExchange(); x.path="/logout";
         String id=x.session.getId(); x.method="GET";
