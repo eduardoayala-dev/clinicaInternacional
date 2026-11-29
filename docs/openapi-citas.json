@@ -436,6 +436,257 @@
           }
         }
       }
+    },
+    "/api/v1/medico/horarios": {
+      "get": {
+        "summary": "Consultar propuestas de horarios de medico",
+        "description": "Acceso exclusivo por rol. Admisión consulta únicamente su sede. data contiene items, pagina, tamano y tieneSiguiente.",
+        "security": [
+          {
+            "sesionServlet": []
+          },
+          {
+            "sesionJwt": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de propuestas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error de validación, acceso o servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Proponer horarios",
+        "security": [
+          {
+            "sesionServlet": [],
+            "csrf": []
+          },
+          {
+            "sesionJwt": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "dias",
+                  "desde",
+                  "hasta",
+                  "inicio",
+                  "fin",
+                  "minutos"
+                ],
+                "properties": {
+                  "dias": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "minItems": 1
+                  },
+                  "desde": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "hasta": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "inicio": {
+                    "type": "string",
+                    "pattern": "^\\d{2}:\\d{2}$"
+                  },
+                  "fin": {
+                    "type": "string",
+                    "pattern": "^\\d{2}:\\d{2}$"
+                  },
+                  "minutos": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 240
+                  }
+                }
+              },
+              "encoding": {
+                "dias": {
+                  "style": "form",
+                  "explode": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Propuesta creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error de validación, acceso o servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admision/horarios": {
+      "get": {
+        "summary": "Consultar propuestas de horarios de admision",
+        "description": "Acceso exclusivo por rol. Admisión consulta únicamente su sede. data contiene items, pagina, tamano y tieneSiguiente.",
+        "security": [
+          {
+            "sesionServlet": []
+          },
+          {
+            "sesionJwt": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de propuestas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error de validación, acceso o servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Revisar y publicar horarios",
+        "security": [
+          {
+            "sesionServlet": [],
+            "csrf": []
+          },
+          {
+            "sesionJwt": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "idPropuesta",
+                  "accion"
+                ],
+                "properties": {
+                  "idPropuesta": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "accion": {
+                    "type": "string",
+                    "enum": [
+                      "aprobar",
+                      "rechazar"
+                    ]
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "description": "Obligatorio al rechazar; al menos cinco caracteres."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Propuesta revisada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error de validación, acceso o servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Respuesta"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

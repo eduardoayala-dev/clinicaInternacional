@@ -16,6 +16,7 @@ Fechas en formato `YYYY-MM-DD`, horas en `HH:mm` (Lima). La identidad del pacien
 
 - [Especificación OpenAPI](openapi-citas.json)
 - [Contrato de catálogos](contratos-catalogos.md)
+- [Inventario de API propias y gestión de horarios](apis-del-sistema.md)
 - [Colección Postman de citas](postman/Gestion-Citas-API.postman_collection.json)
 
 ## Circuit breaker de reservas

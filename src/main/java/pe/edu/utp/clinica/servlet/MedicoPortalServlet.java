@@ -49,7 +49,12 @@ abstract class MedicoPortalServlet extends HttpServlet {
             error(request,response,500,"ERROR_INTERNO","No se pudo completar la operación.");
         }
     }
-    protected static boolean json(HttpServletRequest request){String accept=request.getHeader("Accept");return accept!=null && accept.contains("application/json");}
+    protected static boolean json(HttpServletRequest request) {
+        String ruta = request.getRequestURI();
+        String accept = request.getHeader("Accept");
+        return ruta != null && ruta.startsWith(request.getContextPath() + "/api/")
+                || accept != null && accept.contains("application/json");
+    }
     private void error(HttpServletRequest request,HttpServletResponse response,int status,String code,String message){
         if(response.isCommitted()) return;
         try{
