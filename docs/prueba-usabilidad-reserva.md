@@ -12,7 +12,9 @@ El caso Java está en `src/test/java/pe/edu/utp/clinica/e2e/ReservaCitaIT.java`.
 
 El navegador se abre y realiza automáticamente login, selección de sede/especialidad/médico/motivo/fecha, elección de un horario libre, reserva y comprobación de la constancia y de Mis citas. La configuración se lee dentro de Java; no hace falta configurar variables manualmente en el IDE ni ejecutar Python antes.
 
-La cuenta tiene que existir en Railway. Se utilizan `AUDIT_PACIENTE_USUARIO` y `AUDIT_PACIENTE_PASSWORD` del archivo privado `.env.auditoria`. El archivo privado `.env.pruebas-web` permite configurar dominio, ancho, sede y especialidad, y opcionalmente otra cuenta registrada mediante `PRUEBA_PACIENTE_USUARIO` y `PRUEBA_PACIENTE_PASSWORD`. El ejemplo sin credenciales está en `config/pruebas-web.env.example`. Los archivos privados están excluidos de Git. La prueba solo admite localhost o el dominio HTTPS del proyecto.
+Ya está registrada en Railway una cuenta pública exclusiva de paciente para esta demostración. Sus datos sintéticos están en `src/test/resources/e2e/cuenta-demostracion.properties`: DNI `99009981` y contraseña `ReservaDemo2026!`. Basta descargar esta rama y ejecutar Test File; no se necesita copiar ningún `.env`. Esta cuenta no tiene acceso médico ni administrativo. Al ser compartida, sus reservas son visibles para quienes utilicen la prueba; úsala solo con datos ficticios.
+
+Opcionalmente, una cuenta privada registrada se configura en `.env.pruebas-web` mediante `PRUEBA_PACIENTE_USUARIO` y `PRUEBA_PACIENTE_PASSWORD`, o en `.env.auditoria` mediante `AUDIT_PACIENTE_USUARIO` y `AUDIT_PACIENTE_PASSWORD`. Estos archivos permanecen excluidos de Git y tienen prioridad sobre la cuenta pública. La prueba solo admite localhost o el dominio HTTPS del proyecto.
 
 Cada ejecución en línea crea una cita confirmada en esa cuenta y puede generar su aviso de correo según la configuración del servidor. Se conservan la cita y la constancia; no se cancelan automáticamente. El catálogo se consulta durante la prueba, sin utilizar los IDs ficticios de la base local. Se evitan las fechas con citas propias cuando la API desplegada permite consultarlas.
 

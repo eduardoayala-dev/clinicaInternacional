@@ -19,12 +19,16 @@ record DatosReserva(String url, String usuario, String password, String fecha,
     static DatosReserva cargar(Path raiz, Map<String, String> entorno) throws IOException {
         var privado = leer(raiz.resolve(".env.pruebas-web"));
         var auditoria = leer(raiz.resolve(".env.auditoria"));
+        var demo = new java.util.Properties();
+        try (var recurso = DatosReserva.class.getResourceAsStream("/e2e/cuenta-demostracion.properties")) {
+            if (recurso != null) demo.load(recurso);
+        }
         String url = validarUrl(entorno.getOrDefault("CLINICA_E2E_URL", privado.getOrDefault("PRUEBA_URL", RAILWAY)));
         boolean local = URI.create(url).getHost().equals("localhost") || URI.create(url).getHost().equals("127.0.0.1");
         String usuario = entorno.getOrDefault("CLINICA_E2E_USUARIO", local ? "99009901"
-                : privado.getOrDefault("PRUEBA_PACIENTE_USUARIO", auditoria.get("AUDIT_PACIENTE_USUARIO")));
+                : privado.getOrDefault("PRUEBA_PACIENTE_USUARIO", auditoria.getOrDefault("AUDIT_PACIENTE_USUARIO", demo.getProperty("usuario"))));
         String password = entorno.getOrDefault("CLINICA_E2E_PASSWORD", local ? null
-                : privado.getOrDefault("PRUEBA_PACIENTE_PASSWORD", auditoria.get("AUDIT_PACIENTE_PASSWORD")));
+                : privado.getOrDefault("PRUEBA_PACIENTE_PASSWORD", auditoria.getOrDefault("AUDIT_PACIENTE_PASSWORD", demo.getProperty("password"))));
         if (usuario == null || usuario.isBlank() || password == null || password.isBlank()) {
             throw new IllegalStateException("Configura la cuenta registrada en .env.auditoria o .env.pruebas-web. No incluyas credenciales en el código.");
         }

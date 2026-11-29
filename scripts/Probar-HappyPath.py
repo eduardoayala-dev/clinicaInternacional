@@ -63,7 +63,7 @@ def main():
             historial.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(capturas), str(historial))
         comando_pruebas = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-Pe2e",
-                           "-Dtest=CircuitoReservaTest"]
+                           "-Dtest=PersistenciaArquitecturaTest"]
         if opciones.clase:
             if not re.fullmatch(r"[A-Za-z0-9_,*]+", opciones.clase):
                 raise ValueError("Nombre de clase de prueba inválido.")

@@ -38,8 +38,10 @@ class DatosReservaTest {
         assertEquals(DatosReserva.RAILWAY, DatosReserva.validarUrl(DatosReserva.RAILWAY + "/"));
     }
 
-    @Test void informaLaFaltaDeCuentaAntesDeAbrirElNavegador() {
-        var error = assertThrows(IllegalStateException.class, () -> DatosReserva.cargar(carpeta, Map.of()));
-        assertTrue(error.getMessage().contains(".env.auditoria"));
+    @Test void permiteEjecutarDesdeUnaLaptopSinArchivosPrivados() throws Exception {
+        var datos = DatosReserva.cargar(carpeta, Map.of());
+        assertEquals("99009981", datos.usuario());
+        assertEquals("ReservaDemo2026!", datos.password());
+        assertEquals(DatosReserva.RAILWAY, datos.url());
     }
 }
