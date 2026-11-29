@@ -12,11 +12,12 @@ public final class CsrfToken {
     public static final String ATTRIBUTE = "csrfToken";
     public static final String HEADER = "X-CSRF-Token";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Object TOKEN_LOCK = new Object();
 
     private CsrfToken() { }
 
     public static String getOrCreate(HttpSession session) {
-        synchronized (session) {
+        synchronized (TOKEN_LOCK) {
             String token = (String) session.getAttribute(ATTRIBUTE);
             if (token == null) {
                 byte[] bytes = new byte[32];

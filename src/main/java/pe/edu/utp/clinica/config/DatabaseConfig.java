@@ -10,8 +10,15 @@ public class DatabaseConfig {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseConfig.class.getName());
     private static volatile HikariDataSource dataSource;
+    private static final Object POOL_LOCK = new Object();
 
-    private static synchronized void inicializarBaseDatos() throws SQLException {
+    private static void inicializarBaseDatos() throws SQLException {
+        synchronized (POOL_LOCK) {
+            inicializarBajoBloqueo();
+        }
+    }
+
+    private static void inicializarBajoBloqueo() throws SQLException {
         if (dataSource != null && !dataSource.isClosed()) return;
         DatabaseSettings settings;
         try {
@@ -22,6 +29,7 @@ public class DatabaseConfig {
         SQLException ultimoError = null;
         int intentos = settings.isProduction() ? 5 : 1;
         for (int intento = 1; intento <= intentos; intento++) {
+            if (dataSource != null && !dataSource.isClosed()) return;
             HikariDataSource candidato = null;
             try {
                 candidato = new HikariDataSource(settings.mysqlConfig());
@@ -29,6 +37,7 @@ public class DatabaseConfig {
                     if (!conexion.isValid(5)) throw new SQLException("Conexión MySQL no válida");
                 }
                 dataSource = candidato;
+                POOL_LOCK.notifyAll();
                 LOGGER.info("Conexión MySQL establecida con la política TLS configurada.");
                 return;
             } catch (Exception e) {
@@ -38,7 +47,12 @@ public class DatabaseConfig {
                 if (candidato != null) candidato.close();
                 if (intento < intentos) {
                     try {
-                        Thread.sleep(3000);
+                        long fin = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3);
+                        while (dataSource == null || dataSource.isClosed()) {
+                            long restantes = fin - System.nanoTime();
+                            if (restantes <= 0) break;
+                            java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(POOL_LOCK, restantes);
+                        }
                     } catch (InterruptedException ex) {
                         Thread.currentThread().interrupt();
                         throw new SQLException("Interrumpido mientras se esperaba a MySQL", ex);

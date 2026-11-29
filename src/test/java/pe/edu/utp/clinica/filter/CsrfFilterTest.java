@@ -28,6 +28,27 @@ class CsrfFilterTest {
         assertNotEquals(first, b.session.getAttribute("csrfToken"));
     }
 
+    @Test void concurrentRequestsKeepOneTokenForTheSameSession() throws Exception {
+        var exchange = new HttpExchange();
+        var inicio = new java.util.concurrent.CountDownLatch(1);
+        var tareas = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+        var ejecutor = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            for (int i = 0; i < 24; i++) {
+                tareas.add(ejecutor.submit(() -> {
+                    inicio.await();
+                    return CsrfToken.getOrCreate(exchange.session);
+                }));
+            }
+            inicio.countDown();
+            String token = tareas.get(0).get(5, java.util.concurrent.TimeUnit.SECONDS);
+            for (var tarea : tareas) assertEquals(token, tarea.get(5, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(token, exchange.session.getAttribute(CsrfToken.ATTRIBUTE));
+        } finally {
+            ejecutor.shutdownNow();
+        }
+    }
+
     @Test void rejectsPostWithoutTokenBeforeAnyWrite() throws Exception {
         HttpExchange x = new HttpExchange();
         CsrfToken.getOrCreate(x.session);

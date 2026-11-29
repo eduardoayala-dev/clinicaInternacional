@@ -30,7 +30,7 @@ public class LoginServlet extends HttpServlet {
 
         if ("/logout".equals(path)) {
             response.setHeader("Allow", "POST");
-            response.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+            pe.edu.utp.clinica.util.TransporteHttp.error(response, HttpServletResponse.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
