@@ -61,7 +61,7 @@ class SesionSeguraTest {
         assertFalse(CsrfToken.isValid(x.request), "El token anterior ya no autoriza la nueva sesión");
     }
 
-    @Test void logoutGetHandlesDisconnectedResponseWithoutLeakingTransportErrors() throws Exception {
+    @Test void logoutGetHandlesDisconnectedResponseWithoutLeakingTransportErrors() {
         var x = new HttpExchange();
         x.path = "/logout";
         x.method = "GET";
