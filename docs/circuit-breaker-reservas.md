@@ -42,3 +42,15 @@ Las pruebas usan un contexto Spring real. Comprueban que el servicio es un proxy
 Para exponer: mostrar la anotación y el método fallback en el servicio, luego ejecutar las pruebas y explicar los estados. Detener MySQL afecta también al login y a la retención, que ocurren antes de la reserva; no es una demostración aislada del circuito.
 
 Referencia de implementación: [aspecto oficial Resilience4j 2.3.0](https://github.com/resilience4j/resilience4j/blob/v2.3.0/resilience4j-spring6/src/main/java/io/github/resilience4j/spring6/circuitbreaker/configure/CircuitBreakerAspect.java).
+
+## Demostración con Postman
+
+1. Desde la raíz ejecutar `powershell -ExecutionPolicy Bypass -File scripts/Probar-Circuito-Postman.ps1`. Requiere JDK 17 y Maven; mantener la terminal abierta.
+2. En Postman, Import → seleccionar `docs/postman/Circuit-Breaker-Reservas.postman_collection.json`.
+3. Abrir la colección → Run collection → ejecutar sus quince solicitudes en orden, con una iteración. Dos esperas de 16 segundos respetan el plazo de recuperación de 30 segundos.
+4. Mostrar la operación normal (HTTP 200), cinco fallos técnicos (503), el fallback (503 con `RESERVAS_TEMPORALMENTE_NO_DISPONIBLES` y contador detenido en cinco), la recuperación HALF_OPEN y el cierre tras dos operaciones correctas.
+5. Guardar capturas del resumen de pruebas, el fallback y los estados de recuperación. Detener la terminal con Ctrl+C.
+
+El banco está en `src/test/java/pe/edu/utp/clinica/dao/CircuitoReservaPostman.java`, escucha únicamente en `127.0.0.1:8087` y no se incluye en el WAR. Utiliza el mismo contexto Spring, servicio anotado, configuración y fallback de producción. La dependencia que ejecuta la operación es controlada, sin acceder a MySQL ni generar citas. Es una prueba aislada de resiliencia por HTTP; la reserva persistida se comprueba por separado mediante Selenium o la colección de la API real. Sus respuestas llevan `pruebaAislada: true`.
+
+Para la diapositiva: «Provocamos cinco fallos técnicos controlados. El circuito abre y rechaza la siguiente solicitud mediante fallback sin ejecutar la operación. Tras 30 segundos admite dos intentos; al resultar correctos, vuelve a cerrado». Mostrar junto a las capturas la anotación de `ReservaCitaServicio` y aclarar el alcance aislado de esta prueba.

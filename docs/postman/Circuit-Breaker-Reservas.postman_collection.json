@@ -1,0 +1,413 @@
+{
+  "info": {
+    "name": "Circuit breaker de reservas - prueba aislada",
+    "description": "Invoca el servicio Spring/Resilience4j real en un banco de prueba local. La dependencia se controla para demostrar estados; no registra citas ni acredita acceso a MySQL. No existen estas rutas en el WAR de producción. Ejecutar la colección completa en orden.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8087"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Reiniciar banco de prueba",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reiniciar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 0\", function () { pm.expect(r.operacionesEjecutadas).to.eql(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Servicio disponible",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"OPERACION_DE_PRUEBA_EJECUTADA\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 1\", function () { pm.expect(r.operacionesEjecutadas).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Vaciar ventana para ensayo de fallos",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reiniciar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 0\", function () { pm.expect(r.operacionesEjecutadas).to.eql(0); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Provocar fallo de la dependencia de prueba",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/pruebas/circuito/dependencia",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"disponible\": false}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Fallo técnico 1",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"AGENDA_NO_DISPONIBLE\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 1\", function () { pm.expect(r.operacionesEjecutadas).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Fallo técnico 2",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"AGENDA_NO_DISPONIBLE\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 2\", function () { pm.expect(r.operacionesEjecutadas).to.eql(2); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Fallo técnico 3",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"AGENDA_NO_DISPONIBLE\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 3\", function () { pm.expect(r.operacionesEjecutadas).to.eql(3); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Fallo técnico 4",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"AGENDA_NO_DISPONIBLE\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 4\", function () { pm.expect(r.operacionesEjecutadas).to.eql(4); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Fallo técnico 5",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"AGENDA_NO_DISPONIBLE\"); });",
+              "pm.test(\"Circuito OPEN\", function () { pm.expect(r.circuito).to.eql(\"OPEN\"); });",
+              "pm.test(\"Operaciones reales del banco: 5\", function () { pm.expect(r.operacionesEjecutadas).to.eql(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Circuito abierto - fallback sin ejecutar operación",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 503\", function () { pm.response.to.have.status(503); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"RESERVAS_TEMPORALMENTE_NO_DISPONIBLES\"); });",
+              "pm.test(\"Circuito OPEN\", function () { pm.expect(r.circuito).to.eql(\"OPEN\"); });",
+              "pm.test(\"Operaciones reales del banco: 5\", function () { pm.expect(r.operacionesEjecutadas).to.eql(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Restaurar dependencia",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/pruebas/circuito/dependencia",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"disponible\": true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Circuito OPEN\", function () { pm.expect(r.circuito).to.eql(\"OPEN\"); });",
+              "pm.test(\"Operaciones reales del banco: 5\", function () { pm.expect(r.operacionesEjecutadas).to.eql(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Esperar primera mitad del plazo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/estado"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "setTimeout(function () {}, 16000);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Circuito OPEN\", function () { pm.expect(r.circuito).to.eql(\"OPEN\"); });",
+              "pm.test(\"Operaciones reales del banco: 5\", function () { pm.expect(r.operacionesEjecutadas).to.eql(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Esperar segunda mitad y probar recuperación",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "setTimeout(function () {}, 16000);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"OPERACION_DE_PRUEBA_EJECUTADA\"); });",
+              "pm.test(\"Circuito HALF_OPEN\", function () { pm.expect(r.circuito).to.eql(\"HALF_OPEN\"); });",
+              "pm.test(\"Operaciones reales del banco: 6\", function () { pm.expect(r.operacionesEjecutadas).to.eql(6); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Segunda operación de recuperación",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/reserva"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Código esperado\", function () { pm.expect(r.code).to.eql(\"OPERACION_DE_PRUEBA_EJECUTADA\"); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 7\", function () { pm.expect(r.operacionesEjecutadas).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Verificar estado final",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/pruebas/circuito/estado"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const r = pm.response.json();",
+              "pm.test(\"Prueba aislada identificada\", function () { pm.expect(r.pruebaAislada).to.eql(true); });",
+              "pm.test(\"Circuito CLOSED\", function () { pm.expect(r.circuito).to.eql(\"CLOSED\"); });",
+              "pm.test(\"Operaciones reales del banco: 7\", function () { pm.expect(r.operacionesEjecutadas).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
