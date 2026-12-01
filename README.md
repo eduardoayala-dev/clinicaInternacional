@@ -131,4 +131,29 @@ Todo commit debe seguir el formato semántico convencional en español. Ej: `fea
 
 ## API propias
 
-Consulta el [contrato de gestión de citas](docs/api-citas.md) para encontrar las rutas, los roles, la colección Postman y el plan de comparación de carga.
+Las API propias están separadas de las vistas JSP para que puedan consumirse desde otro cliente (Postman, una app móvil o un sistema externo). **No están en una carpeta llamada `apis` en la raíz**: en NetBeans se encuentran en **Source Packages → `pe.edu.utp.clinica.api.endpoints`**.
+
+| Recurso | Ubicación exacta | Qué contiene |
+| --- | --- | --- |
+| Controladores HTTP JSON | [`src/main/java/pe/edu/utp/clinica/api/endpoints`](src/main/java/pe/edu/utp/clinica/api/endpoints) | Servlets anotados con `@WebServlet` que exponen las rutas `/api/...` |
+| Contrato de respuestas | [`src/main/java/pe/edu/utp/clinica/api`](src/main/java/pe/edu/utp/clinica/api) | `ApiResponse`, serialización JSON, validación de parámetros y errores HTTP |
+| Inventario completo | [`docs/apis-del-sistema.md`](docs/apis-del-sistema.md) | Las 12 operaciones propias, roles, entradas y salidas |
+| Especificación interoperable | [`docs/openapi-citas.json`](docs/openapi-citas.json) | Contrato OpenAPI de las operaciones de citas |
+| Colección para probar | [`docs/postman/Gestion-Citas-API.postman_collection.json`](docs/postman/Gestion-Citas-API.postman_collection.json) | Solicitudes de Postman para el ciclo de citas |
+
+### Endpoints principales
+
+| Método y endpoint | Finalidad | Implementación |
+| --- | --- | --- |
+| `GET /api/medicos` | Lista médicos por especialidad y, opcionalmente, sede. | [`ApiMedicosServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiMedicosServlet.java) |
+| `GET /api/horarios` | Consulta fechas, horas o cupos semanales disponibles. | [`ApiHorariosServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiHorariosServlet.java) |
+| `GET /api/v1/citas` | Consulta las citas del paciente autenticado. | [`ApiCitasServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiCitasServlet.java) |
+| `POST /api/v1/citas/retenciones` | Retiene temporalmente un cupo. | [`ApiCitasServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiCitasServlet.java) |
+| `POST /api/v1/citas` | Registra una reserva de cita. | [`ApiCitasServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiCitasServlet.java) |
+| `POST /api/v1/citas/{id}/reprogramacion` | Reprograma una cita propia. | [`ApiCitasServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiCitasServlet.java) |
+| `POST /api/v1/citas/{id}/cancelacion` | Cancela una cita propia. | [`ApiCitasServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ApiCitasServlet.java) |
+| `GET` / `POST /api/v1/medico/horarios` | Consulta y propone horarios de un médico. | [`MedicoHorariosApiServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/MedicoHorariosApiServlet.java) |
+| `GET` / `POST /api/v1/admision/horarios` | Revisa, aprueba o rechaza horarios de su sede. | [`AdmisionHorariosApiServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/AdmisionHorariosApiServlet.java) |
+| `POST /api/v1/documentos/dni/consulta` | Consulta los datos de un DNI mediante el proveedor configurado. | [`ConsultaDniServlet`](src/main/java/pe/edu/utp/clinica/api/endpoints/ConsultaDniServlet.java) |
+
+Las respuestas siguen el formato `{ "code", "message", "data" }`. Las operaciones protegidas requieren sesión y los `POST` requieren el encabezado `X-CSRF-Token`. Para parámetros, ejemplos de JSON/respuestas y roles, revisar el [inventario de API](docs/apis-del-sistema.md) y el [contrato de gestión de citas](docs/api-citas.md).
